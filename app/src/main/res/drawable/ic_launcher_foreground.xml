@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A stylized speech waveform. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group>
+        <path
+            android:fillColor="#7FDBCA"
+            android:pathData="M30,50 h6 v8 h-6 z" />
+        <path
+            android:fillColor="#7FDBCA"
+            android:pathData="M40,42 h6 v24 h-6 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M50,32 h6 v44 h-6 z" />
+        <path
+            android:fillColor="#7FDBCA"
+            android:pathData="M60,40 h6 v28 h-6 z" />
+        <path
+            android:fillColor="#7FDBCA"
+            android:pathData="M70,48 h6 v12 h-6 z" />
+    </group>
+</vector>

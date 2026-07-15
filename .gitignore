@@ -1,0 +1,18 @@
+# Proprietary DECtalk engine sources — fetched by scripts/bootstrap.sh, never committed.
+/upstream/
+
+# Dictionary resource installed by bootstrap (comes from upstream).
+/dectalk/src/main/assets/dectalk/
+
+# Build output
+.gradle/
+build/
+*/build/
+.cxx/
+*/.cxx/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
