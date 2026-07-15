@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create releases on tag pushes
     steps:
       - uses: actions/checkout@v4
 
@@ -35,3 +37,14 @@ jobs:
         with:
           name: DECtalk-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      # Tag pushes (v*) also publish a GitHub Release with the APK attached.
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "DECtalk-${GITHUB_REF_NAME}.apk"
+          gh release create "$GITHUB_REF_NAME" "DECtalk-${GITHUB_REF_NAME}.apk" \
+            --title "DECtalk for Android $GITHUB_REF_NAME" \
+            --generate-notes

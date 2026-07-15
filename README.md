@@ -93,6 +93,18 @@ runs the unit tests, builds the APK, and uploads it as a workflow artifact.
 (On-device engine tests — `:dectalk:connectedDebugAndroidTest` — need real
 hardware and run locally.)
 
+## Downloads
+
+Each **[Release](../../releases)** has a ready-to-sideload
+`DECtalk-vX.Y.Z.apk` (debug-signed). Install it with
+`adb install DECtalk-vX.Y.Z.apk` or any APK installer, then pick DECtalk as
+the system TTS engine as described above. Cutting a release is just pushing a
+tag — CI builds and publishes it:
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
 ## Notes & limits
 
 - **License:** the upstream engine (`upstream/LICENCE`) is **proprietary
