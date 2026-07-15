@@ -16,6 +16,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Opened from the app and from the gear icon next to the engine in
+             the system TTS settings (hence exported). -->
+        <activity
+            android:name=".SettingsActivity"
+            android:label="@string/settings_title"
+            android:exported="true" />
+
         <!-- System TTS engine: shows up as "DECtalk" in
              Settings -> Accessibility -> Text-to-speech output. -->
         <service

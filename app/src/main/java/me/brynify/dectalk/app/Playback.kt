@@ -1,0 +1,79 @@
+package me.brynify.dectalk.app
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import me.brynify.dectalk.DECtalkSettingsStore
+import me.brynify.dectalk.DECtalkSynthesizer.Speaker
+import kotlin.concurrent.thread
+
+/** Renders text with the stored settings applied and plays it on an AudioTrack. */
+object Playback {
+
+    @Volatile
+    private var current: AudioTrack? = null
+
+    /** Synthesizes and plays [text] on a background thread. Replaces any
+     *  playback already in progress. Returns false if the engine is unavailable. */
+    fun speak(context: Context, text: String, speaker: Speaker): Boolean {
+        val appContext = context.applicationContext
+        if (EngineHolder.get(appContext) == null) return false
+        thread(name = "dectalk-playback") {
+            val synth = EngineHolder.get(appContext) ?: return@thread
+            val settings = DECtalkSettingsStore.shared(appContext).settings
+            val prefix = settings.commandPrefix(speaker)
+
+            stop()
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build(),
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(synth.sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build(),
+                )
+                .setBufferSizeInBytes(
+                    maxOf(
+                        AudioTrack.getMinBufferSize(
+                            synth.sampleRate,
+                            AudioFormat.CHANNEL_OUT_MONO,
+                            AudioFormat.ENCODING_PCM_16BIT,
+                        ),
+                        32 * 1024,
+                    ),
+                )
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+
+            current = track
+            track.play()
+            synth.render("$prefix $text", speaker, settings.rate) { samples ->
+                if (current === track) {
+                    track.write(samples, 0, samples.size)
+                }
+            }
+            if (current === track) {
+                track.stop()
+                current = null
+            }
+            track.release()
+        }
+        return true
+    }
+
+    fun stop() {
+        val track = current ?: return
+        current = null
+        runCatching {
+            track.pause()
+            track.flush()
+        }
+    }
+}

@@ -11,4 +11,15 @@
     <string name="tts_settings_missing">Text-to-speech settings not available on this device</string>
     <string name="engine_failed">The DECtalk engine failed to start</string>
     <string name="sample_text">Hello, this is Perfect Paul. I am the DECtalk speech synthesizer, now running on Android.</string>
+    <string name="settings_title">DECtalk settings</string>
+    <string name="voice_settings">Voice settings</string>
+    <string name="global_header">Global (all voices)</string>
+    <string name="voice_params_header">Per-voice parameters</string>
+    <string name="param_auto">%1$s: auto</string>
+    <string name="param_auto_state">auto</string>
+    <string name="preview_voice">Preview voice</string>
+    <string name="preview_text">Hello, this is %1$s speaking on DECtalk.</string>
+    <string name="reset_voice">Reset this voice to defaults</string>
+    <string name="reset_all">Reset all settings</string>
+    <string name="reset_all_confirm">Reset every global and per-voice setting to defaults?</string>
 </resources>

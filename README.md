@@ -67,6 +67,28 @@ Wendy) are available to any TTS client:
 Inline DECtalk commands (`[:np]`, `[:rate 300]`, `[:dv ap 90]`, phonemic
 `[hxae<300,10>piy]` singing, …) work in any text handed to the engine.
 
+## Settings
+
+Full DECtalk parameter control, driven by inline commands, **shared between the
+app and the system voice** (same process, same store). Opened from the app's
+"Voice settings" button or the gear icon next to the DECtalk engine in the
+system TTS settings:
+
+- **Global (all voices):** Rate `[:rate]`, Volume `[:vo set]`, SPF `[:spf]`,
+  Sentence pause `[:pp]`, Comma pause `[:cp]`. A TTS client's speech-rate
+  slider scales the configured base rate.
+- **Per-voice `[:dv]` parameters** (28, each speaker customizable): pitch,
+  pitch range, assertiveness, head size, smoothness, richness, breathiness,
+  formants, source gains, and more. Any left on "auto" keep the voice's
+  built-in value.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push/PR/tag: bootstraps the engine,
+runs the unit tests, builds the APK, and uploads it as a workflow artifact.
+(On-device engine tests — `:dectalk:connectedDebugAndroidTest` — need real
+hardware and run locally.)
+
 ## Notes & limits
 
 - **License:** the upstream engine (`upstream/LICENCE`) is **proprietary

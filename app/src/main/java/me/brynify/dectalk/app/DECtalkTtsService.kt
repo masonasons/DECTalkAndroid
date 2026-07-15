@@ -6,6 +6,7 @@ import android.speech.tts.SynthesisRequest
 import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
 import android.speech.tts.Voice
+import me.brynify.dectalk.DECtalkSettingsStore
 import me.brynify.dectalk.DECtalkSynthesizer
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
 import java.util.Locale
@@ -68,14 +69,19 @@ class DECtalkTtsService : TextToSpeechService() {
         val speaker = speakerForVoice(request.voiceName)
             ?: speakerForVoice(currentVoice)
             ?: Speaker.PAUL
-        // speechRate is a percentage where 100 is the engine's normal rate.
-        val wpm = DECtalkSynthesizer.DEFAULT_RATE * request.speechRate / 100
+        // speechRate is a percentage where 100 is the engine's normal rate;
+        // scale the user's configured base rate by it.
+        val settings = DECtalkSettingsStore.shared(this).settings
+        val wpm = (settings.rate * request.speechRate / 100)
+            .coerceIn(DECtalkSynthesizer.MIN_RATE, DECtalkSynthesizer.MAX_RATE)
+        val prefix = settings.commandPrefix(speaker, rateOverride = wpm)
 
         stopped = false
         callback.start(synth.sampleRate, AudioFormat.ENCODING_PCM_16BIT, 1)
 
         val maxBytes = callback.maxBufferSize
-        val ok = synth.render(request.charSequenceText?.toString().orEmpty(), speaker, wpm) { samples ->
+        val text = request.charSequenceText?.toString().orEmpty()
+        val ok = synth.render("$prefix $text", speaker, wpm) { samples ->
             if (stopped) return@render
             // ShortArray -> little-endian bytes, chunked to the callback's limit.
             var offset = 0
