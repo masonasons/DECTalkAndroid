@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import me.brynify.dectalk.DECtalkSettingsStore
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
+import me.brynify.dectalk.DECtalkText
 import kotlin.concurrent.thread
 
 /** Renders text with the stored settings applied and plays it on an AudioTrack. */
@@ -23,6 +24,8 @@ object Playback {
             val synth = EngineHolder.get(appContext) ?: return@thread
             val settings = DECtalkSettingsStore.shared(appContext).settings
             val prefix = settings.commandPrefix(speaker)
+            val body =
+                if (settings.splitMultiCase) DECtalkText.splitMultiCase(text) else text
 
             stop()
             val track = AudioTrack.Builder()
@@ -54,7 +57,7 @@ object Playback {
 
             current = track
             track.play()
-            synth.render("$prefix $text", speaker, settings.rate) { samples ->
+            synth.render("$prefix $body", speaker, settings.rate) { samples ->
                 if (current === track) {
                     track.write(samples, 0, samples.size)
                 }

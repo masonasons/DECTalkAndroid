@@ -57,7 +57,7 @@ class DECtalkSynthesizerTest {
 
     @Test
     fun engineAsciiSanitizesSmartPunctuation() {
-        assertEquals("\"Hello\" - it's fine...", DECtalkSynthesizer.engineAscii("“Hello” – it’s fine…"))
-        assertEquals("cafe", DECtalkSynthesizer.engineAscii("café"))
+        assertEquals("\"Hello\" - it's fine...", DECtalkText.engineAscii("“Hello” – it’s fine…"))
+        assertEquals("cafe", DECtalkText.engineAscii("café"))
     }
 }

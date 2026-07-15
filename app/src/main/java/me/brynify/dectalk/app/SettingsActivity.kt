@@ -106,6 +106,15 @@ class SettingsActivity : Activity() {
             root.addView(label, topMargin(8))
             root.addView(seek)
         }
+
+        val splitCheck = CheckBox(this).apply {
+            text = getString(R.string.split_multicase)
+            isChecked = store.settings.splitMultiCase
+            setOnCheckedChangeListener { _, checked ->
+                store.update { it.copy(splitMultiCase = checked) }
+            }
+        }
+        root.addView(splitCheck, topMargin(8))
     }
 
     // MARK: per-voice parameters ----------------------------------------------

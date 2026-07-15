@@ -22,4 +22,5 @@
     <string name="reset_voice">Reset this voice to defaults</string>
     <string name="reset_all">Reset all settings</string>
     <string name="reset_all_confirm">Reset every global and per-voice setting to defaults?</string>
+    <string name="split_multicase">Split mixed-case words (DECTalk → DEC Talk)</string>
 </resources>

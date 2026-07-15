@@ -9,6 +9,7 @@ import android.speech.tts.Voice
 import me.brynify.dectalk.DECtalkSettingsStore
 import me.brynify.dectalk.DECtalkSynthesizer
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
+import me.brynify.dectalk.DECtalkText
 import java.util.Locale
 
 /**
@@ -81,6 +82,7 @@ class DECtalkTtsService : TextToSpeechService() {
 
         val maxBytes = callback.maxBufferSize
         val text = request.charSequenceText?.toString().orEmpty()
+            .let { if (settings.splitMultiCase) DECtalkText.splitMultiCase(it) else it }
         val ok = synth.render("$prefix $text", speaker, wpm) { samples ->
             if (stopped) return@render
             // ShortArray -> little-endian bytes, chunked to the callback's limit.

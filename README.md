@@ -1,8 +1,12 @@
 # DECtalk for Android
 
-The classic **DECtalk** formant speech synthesizer (the "Stephen Hawking voice"),
-running natively on **Android** — both as a standalone app and as a **system
-text-to-speech engine** for TalkBack / Select to Speak / any TTS client.
+The classic **DECtalk** formant speech synthesizer — Dennis Klatt's Perfect
+Paul, Beautiful Betty, and friends — running natively on **Android**, both as a
+standalone app and as a **system text-to-speech engine** for TalkBack / Select
+to Speak / any TTS client.
+
+(Often confused with Stephen Hawking's voice, which was a Speech Plus CallText
+5010 — same Klatt lineage, different synthesizer.)
 
 The Android sibling of [DECtalk for Apple](../DECTalkApple), built the same way:
 wrapping the [`dectalk/dectalk`](https://github.com/dectalk/dectalk) C engine

@@ -3,7 +3,6 @@ package me.brynify.dectalk
 import android.content.Context
 import java.io.Closeable
 import java.io.File
-import java.text.Normalizer
 
 /**
  * A thin, safe Kotlin wrapper around the DECtalk formant synthesizer.
@@ -60,7 +59,7 @@ class DECtalkSynthesizer private constructor(private val handle: Long) : Closeab
     @Synchronized
     fun render(text: String, sink: SampleSink): Boolean {
         check(!closed) { "DECtalkSynthesizer is closed" }
-        return nativeSpeak(handle, engineAscii(text), sink) == 0
+        return nativeSpeak(handle, DECtalkText.engineAscii(text), sink) == 0
     }
 
     /**
@@ -149,38 +148,6 @@ class DECtalkSynthesizer private constructor(private val handle: Long) : Closeab
             }
             dir
         }.getOrNull()
-
-        /**
-         * The DECtalk engine is ASCII/Latin-1 era: raw multi-byte UTF-8 (curly
-         * quotes, em-dashes, accented letters, ...) is spoken byte-by-byte as
-         * symbol names ("circumflex"). Map common smart punctuation to ASCII,
-         * strip diacritics, and drop anything else non-ASCII.
-         */
-        fun engineAscii(text: String): String {
-            val sb = StringBuilder(text.length)
-            for (ch in text) {
-                when (ch) {
-                    '‘', '’', '‚', '‛' -> sb.append('\'')  // curly single quotes
-                    '“', '”', '„', '‟',
-                    '«', '»' -> sb.append('"')                       // curly double quotes, guillemets
-                    '–', '―', '−' -> sb.append('-')             // en dash, horizontal bar, minus
-                    '—' -> sb.append(" - ")                               // em dash
-                    '•' -> sb.append('-')                                 // bullet
-                    '·' -> sb.append('.')                                 // middle dot
-                    '…' -> sb.append("...")                               // ellipsis
-                    ' ', ' ', ' ', ' ' -> sb.append(' ')   // no-break/thin spaces
-                    '﻿' -> {}                                             // BOM / zero-width no-break
-                    else -> sb.append(ch)
-                }
-            }
-            // Fold accents (cafe with accent -> cafe), then replace any
-            // remaining non-ASCII with a space.
-            val folded = Normalizer.normalize(sb, Normalizer.Form.NFKD)
-                .filterNot { it in '̀'..'ͯ' } // combining diacritics
-            return buildString(folded.length) {
-                for (ch in folded) append(if (ch.code < 128) ch else ' ')
-            }
-        }
 
         @JvmStatic private external fun nativeCreate(dicDir: String): Long
         @JvmStatic private external fun nativeDestroy(handle: Long)

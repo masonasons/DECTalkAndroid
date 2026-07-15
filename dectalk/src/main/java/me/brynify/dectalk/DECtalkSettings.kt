@@ -17,6 +17,9 @@ data class DECtalkSettings(
     val sentencePause: Int = 0,    // [:pp N] — added to the default period pause
     val commaPause: Int = 0,       // [:cp N] — added to the default comma pause
 
+    /** Split mixed-case words before synthesis: "DECTalk" -> "DEC Talk". */
+    val splitMultiCase: Boolean = true,
+
     /**
      * Per-voice `[:dv]` overrides: speaker ordinal → (parameter code → value).
      * Only present codes are emitted; absent codes keep the speaker's own value.
@@ -80,6 +83,7 @@ data class DECtalkSettings(
             .put("spf", spf)
             .put("sentencePause", sentencePause)
             .put("commaPause", commaPause)
+            .put("splitMultiCase", splitMultiCase)
             .put("voiceOverrides", overrides)
             .toString()
     }
@@ -104,6 +108,7 @@ data class DECtalkSettings(
                 spf = o.optInt("spf", defaults.spf),
                 sentencePause = o.optInt("sentencePause", defaults.sentencePause),
                 commaPause = o.optInt("commaPause", defaults.commaPause),
+                splitMultiCase = o.optBoolean("splitMultiCase", defaults.splitMultiCase),
                 voiceOverrides = overrides,
             )
         }
