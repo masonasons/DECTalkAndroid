@@ -39,6 +39,46 @@ class DECtalkSettingsTest {
     }
 
     @Test
+    fun pitchPercentScalesVoiceDefaultPitch() {
+        // Paul's built-in ap is 122 Hz; 150% -> 183 Hz.
+        assertEquals(
+            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 183]",
+            DECtalkSettings().commandPrefix(Speaker.PAUL, pitchPercent = 150),
+        )
+        // 100% emits no [:dv] at all.
+        assertEquals(
+            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0]",
+            DECtalkSettings().commandPrefix(Speaker.PAUL, pitchPercent = 100),
+        )
+    }
+
+    @Test
+    fun pitchPercentScalesUserApOverrideWhenSet() {
+        val settings = DECtalkSettings().withOverride("ap", 300, Speaker.PAUL)
+        // 50% of the user's 300 Hz, not of Paul's built-in 122 Hz.
+        assertEquals(
+            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 150]",
+            settings.commandPrefix(Speaker.PAUL, pitchPercent = 50),
+        )
+        // The stored settings are untouched.
+        assertEquals(300, settings.override("ap", Speaker.PAUL))
+    }
+
+    @Test
+    fun pitchPercentClampsToCatalogRange() {
+        // Kit's 285 Hz at 250% would be 712 -> clamped to 400.
+        assertEquals(
+            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 400]",
+            DECtalkSettings().commandPrefix(Speaker.KIT, pitchPercent = 250),
+        )
+        // Harry's 90 Hz at 25% would be 22 -> clamped to 50.
+        assertEquals(
+            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 50]",
+            DECtalkSettings().commandPrefix(Speaker.HARRY, pitchPercent = 25),
+        )
+    }
+
+    @Test
     fun clearingOverrides() {
         var settings = DECtalkSettings()
             .withOverride("ap", 90, Speaker.HARRY)

@@ -50,16 +50,28 @@ data class DECtalkSettings(
      * The inline DECtalk command prefix for [speaker], e.g.
      * `[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 180 hs 120]`.
      * [rateOverride] replaces the stored rate (used when a TTS client asks for
-     * its own speech rate).
+     * its own speech rate). [pitchPercent] scales average pitch (`ap`), 100 =
+     * unchanged; the scale applies to the stored `ap` override when one is
+     * set, otherwise to the voice's built-in pitch.
      */
-    fun commandPrefix(speaker: DECtalkSynthesizer.Speaker, rateOverride: Int? = null): String {
+    fun commandPrefix(
+        speaker: DECtalkSynthesizer.Speaker,
+        rateOverride: Int? = null,
+        pitchPercent: Int? = null,
+    ): String {
         val sb = StringBuilder()
         sb.append("[:rate ").append(rateOverride ?: rate).append(']')
         sb.append("[:vo set ").append(volume).append(']')
         sb.append("[:spf ").append(spf).append(']')
         sb.append("[:pp ").append(sentencePause).append(" :cp ").append(commaPause).append(']')
 
-        val overrides = voiceOverrides[speaker.ordinal].orEmpty()
+        val overrides = voiceOverrides[speaker.ordinal].orEmpty().toMutableMap()
+        if (pitchPercent != null && pitchPercent != 100) {
+            val base = overrides["ap"] ?: speaker.defaultAveragePitch
+            val apRange = DECtalkParameter.voiceParameter("ap")!!.range
+            overrides["ap"] = (base * pitchPercent / 100)
+                .coerceIn(apRange.first, apRange.last)
+        }
         if (overrides.isNotEmpty()) {
             // Emit in catalog order for stable, readable output.
             val dv = DECtalkParameter.voiceParameters

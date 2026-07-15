@@ -14,17 +14,22 @@ import java.io.File
  */
 class DECtalkSynthesizer private constructor(private val handle: Long) : Closeable {
 
-    /** The nine predefined DECtalk voices. */
-    enum class Speaker(val displayName: String) {
-        PAUL("Perfect Paul"),
-        BETTY("Beautiful Betty"),
-        HARRY("Huge Harry"),
-        FRANK("Frail Frank"),
-        DENNIS("Doctor Dennis"),
-        KIT("Kit the Kid"),
-        URSULA("Uppity Ursula"),
-        RITA("Rough Rita"),
-        WENDY("Whispering Wendy"),
+    /**
+     * The nine predefined DECtalk voices. [defaultAveragePitch] is each
+     * voice's built-in `ap` value in Hz, from the engine's active voice
+     * definition tables (upstream ph/p_us_vdf1.c, HLSYN build: DIANE Betty,
+     * SBART Ursula) — the baseline a TTS client's pitch setting scales from.
+     */
+    enum class Speaker(val displayName: String, val defaultAveragePitch: Int) {
+        PAUL("Perfect Paul", 122),
+        BETTY("Beautiful Betty", 200),
+        HARRY("Huge Harry", 90),
+        FRANK("Frail Frank", 155),
+        DENNIS("Doctor Dennis", 110),
+        KIT("Kit the Kid", 285),
+        URSULA("Uppity Ursula", 240),
+        RITA("Rough Rita", 106),
+        WENDY("Whispering Wendy", 200),
     }
 
     /** Receives blocks of signed 16-bit mono PCM at [sampleRate]. */

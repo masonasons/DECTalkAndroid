@@ -75,7 +75,12 @@ class DECtalkTtsService : TextToSpeechService() {
         val settings = DECtalkSettingsStore.shared(this).settings
         val wpm = (settings.rate * request.speechRate / 100)
             .coerceIn(DECtalkSynthesizer.MIN_RATE, DECtalkSynthesizer.MAX_RATE)
-        val prefix = settings.commandPrefix(speaker, rateOverride = wpm)
+        // pitch is a percentage where 100 is the voice's normal pitch.
+        val prefix = settings.commandPrefix(
+            speaker,
+            rateOverride = wpm,
+            pitchPercent = request.pitch,
+        )
 
         stopped = false
         callback.start(synth.sampleRate, AudioFormat.ENCODING_PCM_16BIT, 1)
