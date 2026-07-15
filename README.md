@@ -40,7 +40,7 @@ The DECtalk engine sources and the `.dic` dictionary are **not** committed
 ## Getting started
 
 ```sh
-git clone <this repo> && cd DECTalkAndroid
+git clone https://github.com/masonasons/DECTalkAndroid.git && cd DECTalkAndroid
 ./scripts/bootstrap.sh              # clones the engine, applies patches,
                                     # installs the dictionary asset
 ./gradlew assembleDebug             # build the APK (needs Android SDK + NDK 27)
