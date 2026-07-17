@@ -4,9 +4,11 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import me.brynify.dectalk.DECtalkCustomVoice
 import me.brynify.dectalk.DECtalkSettingsStore
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
 import me.brynify.dectalk.DECtalkText
+import me.brynify.dectalk.DECtalkVoiceSelection
 import kotlin.concurrent.thread
 
 /** Renders text with the stored settings applied and plays it on an AudioTrack. */
@@ -15,17 +17,37 @@ object Playback {
     @Volatile
     private var current: AudioTrack? = null
 
-    /** Synthesizes and plays [text] on a background thread. Replaces any
-     *  playback already in progress. Returns false if the engine is unavailable. */
-    fun speak(context: Context, text: String, speaker: Speaker): Boolean {
+    /**
+     * Synthesizes and plays [text] with a voice [selection] on a background
+     * thread. Replaces any playback already in progress. Returns false if the
+     * engine is unavailable.
+     */
+    fun speak(context: Context, text: String, selection: DECtalkVoiceSelection): Boolean =
+        play(context) { settings ->
+            val (prefix, base) = settings.resolve(selection)
+            val body = if (settings.splitMultiCase) DECtalkText.splitMultiCase(text) else text
+            Triple(prefix, base, body)
+        }
+
+    /**
+     * Previews a custom voice's raw parameters directly (the Voice Manager's
+     * Test button, so a preview sounds exactly like the saved voice would).
+     */
+    fun preview(context: Context, voice: DECtalkCustomVoice, text: String): Boolean =
+        play(context) { settings ->
+            Triple(settings.commandPrefix(voice), voice.base, text)
+        }
+
+    private fun play(
+        context: Context,
+        prepare: (me.brynify.dectalk.DECtalkSettings) -> Triple<String, Speaker, String>,
+    ): Boolean {
         val appContext = context.applicationContext
         if (EngineHolder.get(appContext) == null) return false
         thread(name = "dectalk-playback") {
             val synth = EngineHolder.get(appContext) ?: return@thread
             val settings = DECtalkSettingsStore.shared(appContext).settings
-            val prefix = settings.commandPrefix(speaker)
-            val body =
-                if (settings.splitMultiCase) DECtalkText.splitMultiCase(text) else text
+            val (prefix, base, body) = prepare(settings)
 
             stop()
             val track = AudioTrack.Builder()
@@ -57,7 +79,7 @@ object Playback {
 
             current = track
             track.play()
-            synth.render("$prefix $body", speaker, settings.rate) { samples ->
+            synth.render("$prefix $body", base, settings.rate) { samples ->
                 if (current === track) {
                     track.write(samples, 0, samples.size)
                 }

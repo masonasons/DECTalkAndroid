@@ -71,6 +71,13 @@
             android:text="@string/voice_settings" />
 
         <Button
+            android:id="@+id/voice_manager_button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/voice_manager_title" />
+
+        <Button
             android:id="@+id/tts_settings_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -10,19 +10,21 @@ import me.brynify.dectalk.DECtalkSettingsStore
 import me.brynify.dectalk.DECtalkSynthesizer
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
 import me.brynify.dectalk.DECtalkText
+import me.brynify.dectalk.DECtalkVoiceSelection
 import java.util.Locale
 
 /**
- * Registers DECtalk as a system text-to-speech engine with nine voices
- * (Perfect Paul, Beautiful Betty, Huge Harry, ...). Android's counterpart of
- * the Apple project's AVSpeechSynthesisProvider extension.
+ * Registers DECtalk as a system text-to-speech engine: the nine built-in
+ * voices (Perfect Paul, Beautiful Betty, Huge Harry, ...) plus every custom
+ * voice designed in the Voice Manager. Android's counterpart of the Apple
+ * project's AVSpeechSynthesisProvider extension.
  */
 class DECtalkTtsService : TextToSpeechService() {
 
     @Volatile
     private var stopped = false
 
-    private var currentVoice: String = VOICE_PREFIX + Speaker.PAUL.name.lowercase()
+    private var currentVoice: String = voiceName(Speaker.PAUL)
 
     override fun onIsLanguageAvailable(lang: String?, country: String?, variant: String?): Int =
         when {
@@ -36,23 +38,30 @@ class DECtalkTtsService : TextToSpeechService() {
     override fun onLoadLanguage(lang: String?, country: String?, variant: String?): Int =
         onIsLanguageAvailable(lang, country, variant)
 
-    override fun onGetVoices(): List<Voice> = Speaker.entries.map { speaker ->
-        Voice(
-            voiceName(speaker),
-            Locale.US,
-            Voice.QUALITY_NORMAL,
-            Voice.LATENCY_NORMAL,
-            /* requiresNetworkConnection = */ false,
-            emptySet(),
-        )
+    override fun onGetVoices(): List<Voice> {
+        val builtIns = Speaker.entries.map { speaker -> voice(voiceName(speaker)) }
+        // The user's custom voices (from the shared settings the app writes)
+        // appear as system voices too, next to the built-ins.
+        val customs = DECtalkSettingsStore.shared(this).settings.sortedCustomVoices
+            .map { voice(customVoiceName(it.name)) }
+        return builtIns + customs
     }
 
+    private fun voice(name: String): Voice = Voice(
+        name,
+        Locale.US,
+        Voice.QUALITY_NORMAL,
+        Voice.LATENCY_NORMAL,
+        /* requiresNetworkConnection = */ false,
+        emptySet(),
+    )
+
     override fun onIsValidVoiceName(name: String?): Int =
-        if (speakerForVoice(name) != null) TextToSpeech.SUCCESS else TextToSpeech.ERROR
+        if (selectionForVoice(name) != null) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
     override fun onLoadVoice(name: String?): Int {
-        val speaker = speakerForVoice(name) ?: return TextToSpeech.ERROR
-        currentVoice = voiceName(speaker)
+        if (selectionForVoice(name) == null) return TextToSpeech.ERROR
+        currentVoice = name!!
         return TextToSpeech.SUCCESS
     }
 
@@ -67,17 +76,17 @@ class DECtalkTtsService : TextToSpeechService() {
             return
         }
 
-        val speaker = speakerForVoice(request.voiceName)
-            ?: speakerForVoice(currentVoice)
-            ?: Speaker.PAUL
-        // speechRate is a percentage where 100 is the engine's normal rate;
-        // scale the user's configured base rate by it.
         val settings = DECtalkSettingsStore.shared(this).settings
+        val selection = selectionForVoice(request.voiceName)
+            ?: selectionForVoice(currentVoice)
+            ?: DECtalkVoiceSelection.BuiltIn(Speaker.PAUL)
+        // speechRate is a percentage where 100 is the engine's normal rate;
+        // scale the user's configured base rate by it. pitch (also 100 =
+        // normal) scales the voice's average pitch.
         val wpm = (settings.rate * request.speechRate / 100)
             .coerceIn(DECtalkSynthesizer.MIN_RATE, DECtalkSynthesizer.MAX_RATE)
-        // pitch is a percentage where 100 is the voice's normal pitch.
-        val prefix = settings.commandPrefix(
-            speaker,
+        val (prefix, base) = settings.resolve(
+            selection,
             rateOverride = wpm,
             pitchPercent = request.pitch,
         )
@@ -88,7 +97,7 @@ class DECtalkTtsService : TextToSpeechService() {
         val maxBytes = callback.maxBufferSize
         val text = request.charSequenceText?.toString().orEmpty()
             .let { if (settings.splitMultiCase) DECtalkText.splitMultiCase(it) else it }
-        val ok = synth.render("$prefix $text", speaker, wpm) { samples ->
+        val ok = synth.render("$prefix $text", base, wpm) { samples ->
             if (stopped) return@render
             // ShortArray -> little-endian bytes, chunked to the callback's limit.
             var offset = 0
@@ -114,14 +123,27 @@ class DECtalkTtsService : TextToSpeechService() {
 
     companion object {
         private const val VOICE_PREFIX = "dectalk-"
+        private const val CUSTOM_PREFIX = "dectalk-custom:"
 
         fun voiceName(speaker: Speaker): String = VOICE_PREFIX + speaker.name.lowercase()
 
-        fun speakerForVoice(name: String?): Speaker? {
-            if (name == null || !name.startsWith(VOICE_PREFIX)) return null
-            return Speaker.entries.firstOrNull {
-                it.name.equals(name.removePrefix(VOICE_PREFIX), ignoreCase = true)
-            }
+        /** System voice name for a custom voice (its user-given name after the marker). */
+        fun customVoiceName(name: String): String = CUSTOM_PREFIX + name
+
+        /**
+         * Resolve a system voice name to a selection, or null if unknown.
+         * Custom names resolve even when the voice was deleted underfoot —
+         * settings.resolve() falls back to Paul in that case.
+         */
+        fun selectionForVoice(name: String?): DECtalkVoiceSelection? = when {
+            name == null -> null
+            name.startsWith(CUSTOM_PREFIX) ->
+                DECtalkVoiceSelection.Custom(name.removePrefix(CUSTOM_PREFIX))
+            name.startsWith(VOICE_PREFIX) ->
+                Speaker.entries
+                    .firstOrNull { it.name.equals(name.removePrefix(VOICE_PREFIX), ignoreCase = true) }
+                    ?.let { DECtalkVoiceSelection.BuiltIn(it) }
+            else -> null
         }
     }
 }

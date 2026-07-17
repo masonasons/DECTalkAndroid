@@ -71,20 +71,36 @@ Wendy) are available to any TTS client:
 Inline DECtalk commands (`[:np]`, `[:rate 300]`, `[:dv ap 90]`, phonemic
 `[hxae<300,10>piy]` singing, …) work in any text handed to the engine.
 
-## Settings
+## Settings & voices
 
-Full DECtalk parameter control, driven by inline commands, **shared between the
-app and the system voice** (same process, same store). Opened from the app's
-"Voice settings" button or the gear icon next to the DECtalk engine in the
-system TTS settings:
+DECtalk control is split the same way as the
+[DECtalk NVDA add-on](https://github.com/masonasons/DECTalkNVDA), and
+everything is **shared between the app and the system voice** (same process,
+same store). Opened from the app or the gear icon next to the DECtalk engine
+in the system TTS settings:
 
-- **Global (all voices):** Rate `[:rate]`, Volume `[:vo set]`, SPF `[:spf]`,
-  Sentence pause `[:pp]`, Comma pause `[:cp]`. A TTS client's speech-rate
-  slider scales the configured base rate.
-- **Per-voice `[:dv]` parameters** (28, each speaker customizable): pitch,
-  pitch range, assertiveness, head size, smoothness, richness, breathiness,
-  formants, source gains, and more. Any left on "auto" keep the voice's
-  built-in value.
+- **Settings — global (all voices):** Rate `[:rate]`, Volume `[:vo set]`, SPF
+  `[:spf]`, Sentence pause `[:pp]`, Comma pause `[:cp]`, and the mixed-case
+  splitting toggle. A TTS client's speech-rate and pitch settings scale the
+  configured base rate and the voice's average pitch.
+- **Voice Manager — custom voices:** rather than a screen full of sliders, you
+  design named **custom voices**. A custom voice is a base built-in plus a
+  value for every one of the 28 `[:dv]` parameters (pitch, pitch range,
+  assertiveness, head size, smoothness, richness, breathiness, formants,
+  source gains, …). Saved voices appear in the app's voice picker and as
+  system TTS voices next to the built-ins, and can be **tested, exported, and
+  imported** as `.dtv` files.
+
+### `.dtv` voice files
+
+The exchange format is identical to the NVDA add-on's, so a voice designed in
+either place loads in the other:
+
+```json
+{ "format": "dectalk-voice", "version": 1,
+  "name": "Deep Paul", "base": "paul",
+  "params": { "ap": 90, "hs": 130, "...": 0 } }
+```
 
 ## Continuous integration
 

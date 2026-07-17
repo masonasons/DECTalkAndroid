@@ -13,6 +13,7 @@ import android.widget.Toast
 import me.brynify.dectalk.DECtalkSettingsStore
 import me.brynify.dectalk.DECtalkSynthesizer
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
+import me.brynify.dectalk.DECtalkVoiceSelection
 
 class MainActivity : Activity() {
 
@@ -21,6 +22,9 @@ class MainActivity : Activity() {
     private lateinit var voiceSpinner: Spinner
     private lateinit var rateSeek: SeekBar
     private lateinit var rateLabel: TextView
+
+    /** The picker's entries: nine built-ins, then custom voices by name. */
+    private var selections: List<DECtalkVoiceSelection> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -32,18 +36,8 @@ class MainActivity : Activity() {
         rateSeek = findViewById(R.id.rate_seek)
         rateLabel = findViewById(R.id.rate_label)
 
-        voiceSpinner.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
-            Speaker.entries.map { it.displayName },
-        )
-
-        val prefs = getSharedPreferences("dectalk", MODE_PRIVATE)
-        voiceSpinner.setSelection(prefs.getInt("speaker", 0).coerceIn(0, Speaker.entries.size - 1))
-
         // The rate slider edits the global rate shared with the TTS service.
         rateSeek.max = DECtalkSynthesizer.MAX_RATE - DECtalkSynthesizer.MIN_RATE
-        rateSeek.progress = store.settings.rate - DECtalkSynthesizer.MIN_RATE
         rateSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar?, progress: Int, fromUser: Boolean) {
                 updateRateLabel()
@@ -52,12 +46,14 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(bar: SeekBar?) {}
             override fun onStopTrackingTouch(bar: SeekBar?) {}
         })
-        updateRateLabel()
 
         findViewById<Button>(R.id.speak_button).setOnClickListener { speak() }
         findViewById<Button>(R.id.stop_button).setOnClickListener { Playback.stop() }
         findViewById<Button>(R.id.voice_settings_button).setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        findViewById<Button>(R.id.voice_manager_button).setOnClickListener {
+            startActivity(Intent(this, VoiceManagerActivity::class.java))
         }
         findViewById<Button>(R.id.tts_settings_button).setOnClickListener {
             runCatching { startActivity(Intent("com.android.settings.TTS_SETTINGS")) }
@@ -69,16 +65,41 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // Pick up rate changes made in SettingsActivity.
+        // Pick up rate changes and new/renamed custom voices.
         rateSeek.progress = store.settings.rate - DECtalkSynthesizer.MIN_RATE
         updateRateLabel()
+        rebuildVoicePicker()
+    }
+
+    private fun rebuildVoicePicker() {
+        val customs = store.settings.sortedCustomVoices
+        selections = Speaker.entries.map { DECtalkVoiceSelection.BuiltIn(it) } +
+            customs.map { DECtalkVoiceSelection.Custom(it.name) }
+        val labels = Speaker.entries.map { it.displayName } + customs.map { it.name }
+        voiceSpinner.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            labels,
+        )
+
+        val saved = getSharedPreferences("dectalk", MODE_PRIVATE)
+            .getString("voice", null)
+        val index = selections.indexOfFirst { keyFor(it) == saved }
+        voiceSpinner.setSelection(if (index >= 0) index else 0)
     }
 
     private val selectedRate: Int
         get() = rateSeek.progress + DECtalkSynthesizer.MIN_RATE
 
-    private val selectedSpeaker: Speaker
-        get() = Speaker.entries[voiceSpinner.selectedItemPosition]
+    private val selectedVoice: DECtalkVoiceSelection
+        get() = selections.getOrElse(voiceSpinner.selectedItemPosition) {
+            DECtalkVoiceSelection.BuiltIn(Speaker.PAUL)
+        }
+
+    private fun keyFor(selection: DECtalkVoiceSelection): String = when (selection) {
+        is DECtalkVoiceSelection.BuiltIn -> "builtin:${selection.speaker.name}"
+        is DECtalkVoiceSelection.Custom -> "custom:${selection.name}"
+    }
 
     private fun updateRateLabel() {
         rateLabel.text = getString(R.string.rate_label, selectedRate)
@@ -86,13 +107,13 @@ class MainActivity : Activity() {
 
     private fun speak() {
         val text = textInput.text.toString().ifBlank { getString(R.string.sample_text) }
-        val speaker = selectedSpeaker
+        val voice = selectedVoice
 
         getSharedPreferences("dectalk", MODE_PRIVATE).edit()
-            .putInt("speaker", speaker.ordinal)
+            .putString("voice", keyFor(voice))
             .apply()
 
-        if (!Playback.speak(this, text, speaker)) {
+        if (!Playback.speak(this, text, voice)) {
             Toast.makeText(this, R.string.engine_failed, Toast.LENGTH_LONG).show()
         }
     }

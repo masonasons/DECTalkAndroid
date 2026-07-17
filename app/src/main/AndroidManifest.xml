@@ -22,6 +22,14 @@
             android:name=".SettingsActivity"
             android:label="@string/settings_title"
             android:exported="true" />
+        <activity
+            android:name=".VoiceManagerActivity"
+            android:label="@string/voice_manager_title"
+            android:exported="false" />
+        <activity
+            android:name=".VoiceEditorActivity"
+            android:label="@string/edit_voice_title"
+            android:exported="false" />
 
         <!-- System TTS engine: shows up as "DECtalk" in
              Settings -> Accessibility -> Text-to-speech output. -->

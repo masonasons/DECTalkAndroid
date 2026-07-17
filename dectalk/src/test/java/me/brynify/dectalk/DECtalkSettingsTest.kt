@@ -2,102 +2,96 @@ package me.brynify.dectalk
 
 import me.brynify.dectalk.DECtalkSynthesizer.Speaker
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DECtalkSettingsTest {
 
+    private val globals = "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0]"
+
     @Test
-    fun defaultCommandPrefix() {
-        assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0]",
-            DECtalkSettings().commandPrefix(Speaker.PAUL),
-        )
+    fun builtInPrefixIsGlobalsOnly() {
+        // Built-in voices get no [:dv] — the engine's speaker selection
+        // provides the voice.
+        assertEquals(globals, DECtalkSettings().commandPrefix(Speaker.PAUL))
+        assertEquals(globals, DECtalkSettings().commandPrefix(Speaker.BETTY))
     }
 
     @Test
     fun rateOverrideReplacesStoredRate() {
-        val prefix = DECtalkSettings(rate = 200).commandPrefix(Speaker.PAUL, rateOverride = 350)
-        assertEquals("[:rate 350][:vo set 72][:spf 100][:pp 0 :cp 0]", prefix)
-    }
-
-    @Test
-    fun voiceOverridesEmitInCatalogOrder() {
-        val settings = DECtalkSettings()
-            .withOverride("hs", 120, Speaker.BETTY)
-            .withOverride("ap", 180, Speaker.BETTY)
-        // "ap" precedes "hs" in the catalog regardless of insertion order.
         assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 180 hs 120]",
-            settings.commandPrefix(Speaker.BETTY),
-        )
-        // Other speakers are unaffected.
-        assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0]",
-            settings.commandPrefix(Speaker.PAUL),
+            "[:rate 350][:vo set 72][:spf 100][:pp 0 :cp 0]",
+            DECtalkSettings(rate = 200).commandPrefix(Speaker.PAUL, rateOverride = 350),
         )
     }
 
     @Test
-    fun pitchPercentScalesVoiceDefaultPitch() {
-        // Paul's built-in ap is 122 Hz; 150% -> 183 Hz.
+    fun customVoicePrefixEmitsEveryParameterInCatalogOrder() {
+        val voice = DECtalkCustomVoice("Test", Speaker.PAUL)
+        val prefix = DECtalkSettings().commandPrefix(voice)
+        assertTrue(prefix.startsWith(globals + "[:dv "))
+        // All 28 parameters present, in catalog order.
+        val dv = prefix.substringAfter("[:dv ").substringBefore("]")
+        val codes = dv.split(" ").filterIndexed { i, _ -> i % 2 == 0 }
+        assertEquals(DECtalkParameter.voiceParameters.map { it.code }, codes)
+        // Values are Paul's built-ins.
+        assertTrue(dv.contains("ap 122"))
+        assertTrue(dv.contains("hs 100"))
+    }
+
+    @Test
+    fun pitchPercentScalesBuiltInVoicePitch() {
+        // Paul's built-in ap is 122 Hz; 150% -> 183 Hz, emitted as an [:dv ap].
         assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 183]",
+            "$globals[:dv ap 183]",
             DECtalkSettings().commandPrefix(Speaker.PAUL, pitchPercent = 150),
         )
         // 100% emits no [:dv] at all.
+        assertEquals(globals, DECtalkSettings().commandPrefix(Speaker.PAUL, pitchPercent = 100))
+        // Kit's 306 Hz at 200% clamps to the catalog's 350 Hz ceiling.
         assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0]",
-            DECtalkSettings().commandPrefix(Speaker.PAUL, pitchPercent = 100),
+            "$globals[:dv ap 350]",
+            DECtalkSettings().commandPrefix(Speaker.KIT, pitchPercent = 200),
         )
     }
 
     @Test
-    fun pitchPercentScalesUserApOverrideWhenSet() {
-        val settings = DECtalkSettings().withOverride("ap", 300, Speaker.PAUL)
-        // 50% of the user's 300 Hz, not of Paul's built-in 122 Hz.
-        assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 150]",
-            settings.commandPrefix(Speaker.PAUL, pitchPercent = 50),
-        )
-        // The stored settings are untouched.
-        assertEquals(300, settings.override("ap", Speaker.PAUL))
+    fun pitchPercentScalesCustomVoicePitch() {
+        val voice = DECtalkCustomVoice("High Paul", Speaker.PAUL)
+            .let { it.copy(params = it.params + ("ap" to 300)) }
+        val prefix = DECtalkSettings(customVoices = mapOf("High Paul" to voice))
+            .commandPrefix(voice, pitchPercent = 50)
+        // 50% of the voice's own 300 Hz, not of Paul's built-in 122 Hz.
+        assertTrue(prefix.contains("ap 150"))
     }
 
     @Test
-    fun pitchPercentClampsToCatalogRange() {
-        // Kit's 285 Hz at 250% would be 712 -> clamped to 400.
-        assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 400]",
-            DECtalkSettings().commandPrefix(Speaker.KIT, pitchPercent = 250),
-        )
-        // Harry's 90 Hz at 25% would be 22 -> clamped to 50.
-        assertEquals(
-            "[:rate 200][:vo set 72][:spf 100][:pp 0 :cp 0][:dv ap 50]",
-            DECtalkSettings().commandPrefix(Speaker.HARRY, pitchPercent = 25),
-        )
+    fun resolveFallsBackToPaulForDeletedCustomVoice() {
+        val (prefix, base) = DECtalkSettings()
+            .resolve(DECtalkVoiceSelection.Custom("Gone"))
+        assertEquals(globals, prefix)
+        assertEquals(Speaker.PAUL, base)
     }
 
     @Test
-    fun clearingOverrides() {
-        var settings = DECtalkSettings()
-            .withOverride("ap", 90, Speaker.HARRY)
-            .withOverride("pr", 50, Speaker.HARRY)
-        settings = settings.withoutOverride("ap", Speaker.HARRY)
-        assertNull(settings.override("ap", Speaker.HARRY))
-        assertEquals(50, settings.override("pr", Speaker.HARRY))
-        settings = settings.withoutOverrides(Speaker.HARRY)
-        assertEquals(DECtalkSettings(), settings)
+    fun resolveCustomVoiceUsesItsBase() {
+        val voice = DECtalkCustomVoice("Kid", Speaker.KIT)
+        val settings = DECtalkSettings(customVoices = mapOf("Kid" to voice))
+        val (prefix, base) = settings.resolve(DECtalkVoiceSelection.Custom("Kid"))
+        assertEquals(Speaker.KIT, base)
+        assertTrue(prefix.contains("[:dv "))
     }
 
     @Test
     fun jsonRoundTrip() {
         val settings = DECtalkSettings(
             rate = 300, volume = 50, spf = 90, sentencePause = 120, commaPause = 40,
+            splitMultiCase = false,
+            customVoices = mapOf(
+                "Deep Harry" to DECtalkCustomVoice("Deep Harry", Speaker.HARRY),
+                "Fast Kid" to DECtalkCustomVoice("Fast Kid", Speaker.KIT),
+            ),
         )
-            .withOverride("ap", 200, Speaker.WENDY)
-            .withOverride("br", 40, Speaker.WENDY)
-            .withOverride("sx", 0, Speaker.PAUL)
         assertEquals(settings, DECtalkSettings.fromJson(settings.toJson()))
     }
 

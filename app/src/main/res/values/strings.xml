@@ -23,4 +23,30 @@
     <string name="reset_all">Reset all settings</string>
     <string name="reset_all_confirm">Reset every global and per-voice setting to defaults?</string>
     <string name="split_multicase">Split mixed-case words (DECTalk → DEC Talk)</string>
+    <string name="voices_header">Voices</string>
+    <string name="voice_manager_title">Voice Manager</string>
+    <string name="new_voice">New voice</string>
+    <string name="new_voice_title">New voice</string>
+    <string name="edit_voice_title">Edit voice</string>
+    <string name="my_voices">My voices</string>
+    <string name="no_custom_voices">No custom voices yet. Use "New voice" to design one, or import a .dtv file.</string>
+    <string name="import_dtv">Import from .dtv…</string>
+    <string name="export_voice">Export</string>
+    <string name="delete_voice">Delete</string>
+    <string name="edit_voice_desc">Edit voice %1$s</string>
+    <string name="export_voice_desc">Export voice %1$s</string>
+    <string name="delete_voice_desc">Delete voice %1$s</string>
+    <string name="delete_voice_confirm">Delete the voice "%1$s"?</string>
+    <string name="voice_name_label">Voice name</string>
+    <string name="default_voice_name">Custom Voice</string>
+    <string name="based_on">Based on</string>
+    <string name="test_voice">Test voice</string>
+    <string name="save_voice">Save voice</string>
+    <string name="voice_name_required">Enter a name for the voice first</string>
+    <string name="import_failed">Couldn\'t import: %1$s</string>
+    <string name="export_failed">Couldn\'t export: %1$s</string>
+    <plurals name="imported_voices">
+        <item quantity="one">Imported %1$d voice</item>
+        <item quantity="other">Imported %1$d voices</item>
+    </plurals>
 </resources>
