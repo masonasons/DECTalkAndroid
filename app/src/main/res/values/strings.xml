@@ -3,7 +3,7 @@
     <string name="app_name">DECtalk</string>
     <string name="tts_engine_name">DECtalk</string>
     <string name="text_hint">Type something for DECtalk to say…</string>
-    <string name="voice_label">Voice</string>
+    <string name="voice_label">Voice (also used by TalkBack and other apps)</string>
     <string name="rate_label">Rate: %1$d words per minute</string>
     <string name="speak">Speak</string>
     <string name="stop">Stop</string>
