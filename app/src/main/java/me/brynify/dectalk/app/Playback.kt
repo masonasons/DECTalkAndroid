@@ -79,10 +79,33 @@ object Playback {
 
             current = track
             track.play()
+            var framesWritten = 0L
             synth.render("$prefix $body", base, settings.rate) { samples ->
                 if (current === track) {
-                    track.write(samples, 0, samples.size)
+                    val n = track.write(samples, 0, samples.size)
+                    if (n > 0) framesWritten += n
                 }
+            }
+            // The track still holds up to a buffer's worth of audio here, and
+            // release() discards it: that cut the end of each utterance off
+            // (issue #2). Wait for the playback head to reach the last frame
+            // written, then stop. Playback.stop() from another thread ends the
+            // wait; so does a head that stops moving (device gone).
+            // A streaming track does not start until its buffer is full, so a
+            // short utterance would sit unplayed: push one buffer of silence
+            // behind the speech so every written frame of it gets played.
+            if (current === track) {
+                val pad = ShortArray(track.bufferSizeInFrames.coerceAtLeast(1))
+                track.write(pad, 0, pad.size)
+            }
+            var lastHead = -1L
+            var stalledMs = 0
+            while (current === track && stalledMs < 1000) {
+                val head = track.playbackHeadPosition.toLong() and 0xFFFFFFFFL
+                if (head >= framesWritten) break
+                if (head == lastHead) stalledMs += 20 else stalledMs = 0
+                lastHead = head
+                Thread.sleep(20)
             }
             if (current === track) {
                 track.stop()

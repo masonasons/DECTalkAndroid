@@ -3,6 +3,8 @@ package me.brynify.dectalk.app
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
@@ -47,6 +49,15 @@ class MainActivity : Activity() {
             override fun onStopTrackingTouch(bar: SeekBar?) {}
         })
 
+        // The voice picked here is also the system voice (TalkBack and other
+        // apps), so save it as soon as it is chosen, not only on Speak.
+        voiceSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                saveVoice(selectedVoice)
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+
         findViewById<Button>(R.id.speak_button).setOnClickListener { speak() }
         findViewById<Button>(R.id.stop_button).setOnClickListener { Playback.stop() }
         findViewById<Button>(R.id.voice_settings_button).setOnClickListener {
@@ -82,8 +93,8 @@ class MainActivity : Activity() {
             labels,
         )
 
-        val saved = getSharedPreferences("dectalk", MODE_PRIVATE)
-            .getString("voice", null)
+        val saved = getSharedPreferences(DECtalkTtsService.PREFS, MODE_PRIVATE)
+            .getString(DECtalkTtsService.PREF_VOICE, null)
         val index = selections.indexOfFirst { keyFor(it) == saved }
         voiceSpinner.setSelection(if (index >= 0) index else 0)
     }
@@ -96,9 +107,13 @@ class MainActivity : Activity() {
             DECtalkVoiceSelection.BuiltIn(Speaker.PAUL)
         }
 
-    private fun keyFor(selection: DECtalkVoiceSelection): String = when (selection) {
-        is DECtalkVoiceSelection.BuiltIn -> "builtin:${selection.speaker.name}"
-        is DECtalkVoiceSelection.Custom -> "custom:${selection.name}"
+    private fun keyFor(selection: DECtalkVoiceSelection): String =
+        DECtalkTtsService.prefKey(selection)
+
+    private fun saveVoice(selection: DECtalkVoiceSelection) {
+        getSharedPreferences(DECtalkTtsService.PREFS, MODE_PRIVATE).edit()
+            .putString(DECtalkTtsService.PREF_VOICE, keyFor(selection))
+            .apply()
     }
 
     private fun updateRateLabel() {
@@ -109,9 +124,7 @@ class MainActivity : Activity() {
         val text = textInput.text.toString().ifBlank { getString(R.string.sample_text) }
         val voice = selectedVoice
 
-        getSharedPreferences("dectalk", MODE_PRIVATE).edit()
-            .putString("voice", keyFor(voice))
-            .apply()
+        saveVoice(voice)
 
         if (!Playback.speak(this, text, voice)) {
             Toast.makeText(this, R.string.engine_failed, Toast.LENGTH_LONG).show()
